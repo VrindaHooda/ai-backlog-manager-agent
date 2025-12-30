@@ -1,258 +1,238 @@
-Here you go — full README, ready to copy-paste into `README.md`:
+# 🤖 Chat Agent Starter Kit
 
-````markdown
-# 🧠 AI Backlog Manager Agent
+![npm i agents command](./npm-agents-banner.svg)
 
-An AI-powered backlog assistant built on **Cloudflare Workers + Agents**.
+<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/agents-starter"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"/></a>
 
-This Worker exposes:
-
-- a simple **HTML UI** at `/` to chat with the agent and run a mock cleanup, and  
-- a `/agents/chat` endpoint that calls **Cloudflare Workers AI** to answer questions about the backlog manager app, plus  
-- a `/cleanup` endpoint that runs a small backlog-cleanup simulation.
-
-The agent is implemented using the `agents` SDK and a `BacklogAgent` Durable Object so it can be extended later with richer tools and state.
-
-> ℹ️ This project started from the official `cloudflare/agents-starter` template and was customized into a backlog-manager demo.
-
----
+A starter template for building AI-powered chat agents using Cloudflare's Agent platform, powered by [`agents`](https://www.npmjs.com/package/agents). This project provides a foundation for creating interactive chat experiences with AI, complete with a modern UI and tool integration capabilities.
 
 ## Features
 
-- 💬 **Chat with an AI backlog assistant**
+- 💬 Interactive chat interface with AI
+- 🛠️ Built-in tool system with human-in-the-loop confirmation
+- 📅 Advanced task scheduling (one-time, delayed, and recurring via cron)
+- 🌓 Dark/Light theme support
+- ⚡️ Real-time streaming responses
+- 🔄 State management and chat history
+- 🎨 Modern, responsive UI
 
-  - `/agents/chat` accepts a list of `{ role, content }` messages.
-  - System prompt is tuned to explain what a backlog manager app should do.
+## Prerequisites
 
-- 🧹 **Mock backlog cleanup**
+- Cloudflare account
+- OpenAI API key
 
-  - `/cleanup` loads `mockIssues.json`, “closes” low-priority unassigned tickets, and returns:
-    - `cleanedAt`
-    - `closedCount`
-    - `closed` issues array
+## Quick Start
 
-- 🖥️ **Minimal built-in UI**
-
-  - Visiting `/` shows a small HTML page with:
-    - a textarea to send a message to `/agents/chat`
-    - a button to call `/cleanup`
-    - a `<pre>` area that shows JSON responses
-
-- 🧩 **Agents + tools wiring**
-
-  - Reuses the `agents` SDK, `AIChatAgent`, and `tools.ts`/`utils.ts` from the starter.
-  - `BacklogAgent` Durable Object is exported and wired for future tool-driven workflows.
-
-- 🔮 **Optional OpenAI support (future scope)**
-
-  - `server.ts` still contains plumbing to support an `OPENAI_API_KEY`.
-  - Right now the live `/agents/chat` endpoint uses **Workers AI** instead of OpenAI so it runs within the free Cloudflare environment.
-
----
-
-## Tech Stack
-
-- **Runtime:** Cloudflare Workers  
-- **AI:** Cloudflare Workers AI  
-  `@cf/meta/llama-3-8b-instruct` via `env.AI.run(...)`  
-- **Agents:** `agents` SDK (`AIChatAgent`, `routeAgentRequest`, tools)  
-- **State:** Durable Object `BacklogAgent`  
-- **UI:** Plain HTML + vanilla JS in the `/` route (React UI from the starter is still present but not required to run this demo)  
-- **Language:** TypeScript  
-
----
-
-## Endpoints
-
-### `GET /`
-
-Returns a small HTML page that lets you:
-
-- Type a message to the backlog agent.
-- Click **“Send to /agents/chat”** to POST to `/agents/chat`.
-- Click **“Run /cleanup”** to hit the cleanup endpoint.
-
----
-
-### `POST /agents/chat`
-
-**Body:**
-
-```json
-{
-  "messages": [
-    {
-      "role": "user",
-      "content": "Hi! Give me a one-sentence summary of what this backlog manager app is supposed to do."
-    }
-  ]
-}
-````
-
-**Behavior:**
-
-* Calls Workers AI:
-
-```ts
-const aiRes = await env.AI.run("@cf/meta/llama-3-8b-instruct", {
-  messages: [
-    {
-      role: "system",
-      content:
-        "You are a helpful backlog manager assistant. Answer concisely and explain what the backlog manager app should do.",
-    },
-    ...messages,
-  ],
-});
-```
-
-* Returns:
-
-```json
-{
-  "reply": "The Backlog Manager app is designed to help teams manage and prioritize their product backlog by tracking and organizing user stories, tasks, and bugs."
-}
-```
-
----
-
-### `GET /cleanup`
-
-Runs the mock backlog cleanup and returns:
-
-```json
-{
-  "status": "success",
-  "cleanedAt": "2025-12-18T20:57:23.268Z",
-  "closedCount": 2,
-  "closed": [
-    {
-      "id": 1,
-      "title": "Remove old analytics pipeline",
-      "body": "This refers to the deprecated analytics v1 pipeline removed last year.",
-      "updatedAt": "2023-01-01",
-      "priority": "low",
-      "assignee": null
-    }
-  ]
-}
-```
-
-This is purely local logic using `mockIssues.json` and does **not** call any external AI.
-
----
-
-## Project Structure
-
-Only the most relevant files for this demo:
-
-```text
-src/
-  backlogAgent.js           # Durable Object implementation
-  backlogAgent.d.ts         # Lightweight TS types for backlogAgent.js
-  client.tsx                # (From starter) React app for richer UIs
-  server.ts                 # Worker entrypoint + routes + Chat agent
-  tools.ts                  # Tool definitions (from starter, extensible)
-  utils.ts                  # Helper utilities for tool calls, messages
-  mockIssues.json           # Sample backlog items for /cleanup
-  styles.css                # Global styles (used by the React UI)
-```
-
----
-
-## Running Locally
-
-### Prerequisites
-
-* Node.js 18+
-* `npm` or `pnpm`
-* A Cloudflare account
-* `wrangler` CLI
-
-### Setup
-
-Clone and install:
+1. Create a new project:
 
 ```bash
-git clone git@github.com:VrindaHooda/ai-backlog-manager-agent.git
-cd ai-backlog-manager-agent/agents-starter   # adjust if your root is different
+npx create-cloudflare@latest --template cloudflare/agents-starter
+```
+
+2. Install dependencies:
+
+```bash
 npm install
 ```
 
-Create `.dev.vars` from the example:
+3. Set up your environment:
 
-```bash
-cp .dev.vars.example .dev.vars
+Create a `.dev.vars` file:
+
+```env
+OPENAI_API_KEY=your_openai_api_key
 ```
 
-You can leave `OPENAI_API_KEY` empty for now. Workers AI is provided through the `AI` binding defined in `wrangler.jsonc`.
-
-### Start dev server
+4. Run locally:
 
 ```bash
-npx wrangler dev
+npm start
 ```
 
-Then open:
-
-* `http://localhost:8787/` → HTML UI
-* `http://localhost:8787/cleanup` → cleanup JSON
-
-You can also call the chat endpoint directly:
+5. Deploy:
 
 ```bash
-curl -X POST "http://localhost:8787/agents/chat" \
-  -H "content-type: application/json" \
-  -d '{
-    "messages": [
-      {
-        "role": "user",
-        "content": "Hi! Give me a one-sentence summary of what this backlog manager app is supposed to do."
-      }
-    ]
-  }'
+npm run deploy
 ```
 
----
+## Project Structure
 
-## Extending the Agent
+```
+├── src/
+│   ├── app.tsx        # Chat UI implementation
+│   ├── server.ts      # Chat agent logic
+│   ├── tools.ts       # Tool definitions
+│   ├── utils.ts       # Helper functions
+│   └── styles.css     # UI styling
+```
 
-Some ideas for future improvements:
+## Customization Guide
 
-* **Richer backlog tools**
+### Adding New Tools
 
-  * Tools that can:
+Add new tools in `tools.ts` using the tool builder:
 
-    * filter issues by priority or last-updated time
-    * suggest which tickets to pick up next
-    * summarize a sprint backlog
+```ts
+// Example of a tool that requires confirmation
+const searchDatabase = tool({
+  description: "Search the database for user records",
+  parameters: z.object({
+    query: z.string(),
+    limit: z.number().optional()
+  })
+  // No execute function = requires confirmation
+});
 
-* **Persistent state**
+// Example of an auto-executing tool
+const getCurrentTime = tool({
+  description: "Get current server time",
+  parameters: z.object({}),
+  execute: async () => new Date().toISOString()
+});
 
-  * Use the `BacklogAgent` Durable Object to:
+// Scheduling tool implementation
+const scheduleTask = tool({
+  description:
+    "schedule a task to be executed at a later time. 'when' can be a date, a delay in seconds, or a cron pattern.",
+  parameters: z.object({
+    type: z.enum(["scheduled", "delayed", "cron"]),
+    when: z.union([z.number(), z.string()]),
+    payload: z.string()
+  }),
+  execute: async ({ type, when, payload }) => {
+    // ... see the implementation in tools.ts
+  }
+});
+```
 
-    * store conversation state per backlog
-    * track decisions made by the agent
+To handle tool confirmations, add execution functions to the `executions` object:
 
-* **Optional OpenAI + AI Gateway**
+```typescript
+export const executions = {
+  searchDatabase: async ({
+    query,
+    limit
+  }: {
+    query: string;
+    limit?: number;
+  }) => {
+    // Implementation for when the tool is confirmed
+    const results = await db.search(query, limit);
+    return results;
+  }
+  // Add more execution handlers for other tools that require confirmation
+};
+```
 
-  * Wire up `OPENAI_API_KEY` and Cloudflare AI Gateway:
+Tools can be configured in two ways:
 
-    * swap the Workers AI call with `streamText` + OpenAI provider
-    * compare behavior/cost between Workers AI and OpenAI
+1. With an `execute` function for automatic execution
+2. Without an `execute` function, requiring confirmation and using the `executions` object to handle the confirmed action. NOTE: The keys in `executions` should match `toolsRequiringConfirmation` in `app.tsx`.
 
-* **React UI**
+### Use a different AI model provider
 
-  * Hook the existing `client.tsx` up to the same endpoints for a more polished UI (tabs for “Chat” vs “Cleanup”, better history view, etc.).
+The starting [`server.ts`](https://github.com/cloudflare/agents-starter/blob/main/src/server.ts) implementation uses the [`ai-sdk`](https://sdk.vercel.ai/docs/introduction) and the [OpenAI provider](https://sdk.vercel.ai/providers/ai-sdk-providers/openai), but you can use any AI model provider by:
 
----
+1. Installing an alternative AI provider for the `ai-sdk`, such as the [`workers-ai-provider`](https://sdk.vercel.ai/providers/community-providers/cloudflare-workers-ai) or [`anthropic`](https://sdk.vercel.ai/providers/ai-sdk-providers/anthropic) provider:
+2. Replacing the AI SDK with the [OpenAI SDK](https://github.com/openai/openai-node)
+3. Using the Cloudflare [Workers AI + AI Gateway](https://developers.cloudflare.com/ai-gateway/providers/workersai/#workers-binding) binding API directly
 
-## Acknowledgements
+For example, to use the [`workers-ai-provider`](https://sdk.vercel.ai/providers/community-providers/cloudflare-workers-ai), install the package:
 
-This project is based on the official **Cloudflare Agents Starter** template:
+```sh
+npm install workers-ai-provider
+```
 
-* [`cloudflare/agents-starter`](https://github.com/cloudflare/agents-starter)
-* [Cloudflare Workers Documentation](https://developers.cloudflare.com/workers/)
-* [Cloudflare Agents Documentation](https://developers.cloudflare.com/agents/)
+Add an `ai` binding to `wrangler.jsonc`:
 
-Licensed under the MIT license.
+```jsonc
+// rest of file
+  "ai": {
+    "binding": "AI"
+  }
+// rest of file
+```
+
+Replace the `@ai-sdk/openai` import and usage with the `workers-ai-provider`:
+
+```diff
+// server.ts
+// Change the imports
+- import { openai } from "@ai-sdk/openai";
++ import { createWorkersAI } from 'workers-ai-provider';
+
+// Create a Workers AI instance
++ const workersai = createWorkersAI({ binding: env.AI });
+
+// Use it when calling the streamText method (or other methods)
+// from the ai-sdk
+- const model = openai("gpt-4o-2024-11-20");
++ const model = workersai("@cf/deepseek-ai/deepseek-r1-distill-qwen-32b")
+```
+
+Commit your changes and then run the `agents-starter` as per the rest of this README.
+
+### Modifying the UI
+
+The chat interface is built with React and can be customized in `app.tsx`:
+
+- Modify the theme colors in `styles.css`
+- Add new UI components in the chat container
+- Customize message rendering and tool confirmation dialogs
+- Add new controls to the header
+
+### Example Use Cases
+
+1. **Customer Support Agent**
+   - Add tools for:
+     - Ticket creation/lookup
+     - Order status checking
+     - Product recommendations
+     - FAQ database search
+
+2. **Development Assistant**
+   - Integrate tools for:
+     - Code linting
+     - Git operations
+     - Documentation search
+     - Dependency checking
+
+3. **Data Analysis Assistant**
+   - Build tools for:
+     - Database querying
+     - Data visualization
+     - Statistical analysis
+     - Report generation
+
+4. **Personal Productivity Assistant**
+   - Implement tools for:
+     - Task scheduling with flexible timing options
+     - One-time, delayed, and recurring task management
+     - Task tracking with reminders
+     - Email drafting
+     - Note taking
+
+5. **Scheduling Assistant**
+   - Build tools for:
+     - One-time event scheduling using specific dates
+     - Delayed task execution (e.g., "remind me in 30 minutes")
+     - Recurring tasks using cron patterns
+     - Task payload management
+     - Flexible scheduling patterns
+
+Each use case can be implemented by:
+
+1. Adding relevant tools in `tools.ts`
+2. Customizing the UI for specific interactions
+3. Extending the agent's capabilities in `server.ts`
+4. Adding any necessary external API integrations
+
+## Learn More
+
+- [`agents`](https://github.com/cloudflare/agents/blob/main/packages/agents/README.md)
+- [Cloudflare Agents Documentation](https://developers.cloudflare.com/agents/)
+- [Cloudflare Workers Documentation](https://developers.cloudflare.com/workers/)
+
+## License
+
+MIT
